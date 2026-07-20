@@ -1,9 +1,3 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[ ]:
-
-
 #!/usr/bin/env python3
 """
 annotate_hub_genes.py
@@ -13,6 +7,10 @@ consolidated annotation table by querying public APIs:
 
   - MyGene.info  -> official name, NCBI/RefSeq functional summary, aliases, Entrez ID
   - cBioPortal   -> % of TCGA-BRCA patients with a mutation / copy-number alteration
+
+Survival (KM Plotter) and subtype-expression (UALCAN/GEPIA2) plots are NOT scriptable;
+those are web-gated. Use the output CSV to pick the top 2-3 genes per module, then
+enter just those into those sites by hand.
 
 Default run needs no arguments:
     python annotate_hub_genes.py
@@ -52,9 +50,9 @@ def load_hub_csv(path):
     return df
 
 
-
+# ---------------------------------------------------------------------------
 # MyGene.info: biological summaries, keyed by Ensembl gene ID (robust vs symbols)
-
+# ---------------------------------------------------------------------------
 def fetch_mygene(ens_ids, symbols_by_ens):
     """
     Returns dict keyed by clean Ensembl ID:
@@ -98,7 +96,11 @@ def fetch_mygene(ens_ids, symbols_by_ens):
         sym_to_ens = {}
         for e in unresolved:
             s = symbols_by_ens.get(e)
-            if s:
+            # Guard against NaN: pandas reads a blank GeneSymbol cell (e.g.
+            # a gene that didn't map to an HGNC symbol in R) as a float NaN,
+            # and `if s:` alone treats NaN as truthy, so it must be checked
+            # explicitly rather than relying on truthiness.
+            if isinstance(s, str) and s.strip():
                 sym_to_ens.setdefault(s, e)
         if sym_to_ens:
             hits2 = _post(list(sym_to_ens.keys()), "symbol")
@@ -121,8 +123,9 @@ def fetch_mygene(ens_ids, symbols_by_ens):
     return out
 
 
+# ---------------------------------------------------------------------------
 # cBioPortal: mutation + copy-number alteration frequency in TCGA-BRCA
-
+# ---------------------------------------------------------------------------
 def _cbio_session():
     """A requests session that retries on dropped/incomplete connections."""
     from requests.adapters import HTTPAdapter
@@ -131,9 +134,10 @@ def _cbio_session():
     except Exception:
         from requests.packages.urllib3.util.retry import Retry
     s = requests.Session()
-    retry = Retry(total=4, connect=4, read=4, backoff_factor=1.0,
+    retry = Retry(total=6, connect=6, read=6, status=6, backoff_factor=2.0,
                   status_forcelist=(429, 500, 502, 503, 504),
-                  allowed_methods=frozenset(["GET", "POST"]))
+                  allowed_methods=frozenset(["GET", "POST"]),
+                  respect_retry_after_header=True)
     adapter = HTTPAdapter(max_retries=retry)
     s.mount("https://", adapter)
     s.mount("http://", adapter)
@@ -250,7 +254,7 @@ def main():
     symbols_by_ens = dict(zip(df["ens_clean"], df["GeneSymbol"]))
     print(f"Loaded {len(df)} rows, {len(uniq_ens)} unique genes, {n_modules} modules.")
 
-    # MyGene summaries 
+    # --- MyGene summaries ---
     print("Querying MyGene.info for gene summaries ...")
     mg = fetch_mygene(uniq_ens, symbols_by_ens)
     print(f"  resolved {len(mg)} / {len(uniq_ens)} genes.")
@@ -261,7 +265,7 @@ def main():
         lambda e: mg.get(e, {}).get("summary", "") or "No summary available.")
     df["EntrezID"] = df["ens_clean"].map(lambda e: mg.get(e, {}).get("entrez", ""))
 
-    # cBioPortal alteration frequencies
+    # --- cBioPortal alteration frequencies ---
     df["BRCA_Mutation_pct"] = ""
     df["BRCA_CNA_pct"] = ""
     df["BRCA_Altered_pct"] = ""
@@ -297,4 +301,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
