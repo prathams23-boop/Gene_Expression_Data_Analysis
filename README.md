@@ -1,6 +1,6 @@
 # Gene Expression Data Analysis
 
-Weighted gene co-expression network analysis (WGCNA) of TCGA-BRCA tumour transcriptomes for the multi-omics PAM50 subtype project (Basal, Her2, LumA, LumB). The repository holds one R pipeline per RNA species (mRNA, lncRNA, miRNA), their figures, module and hub-gene tables, GO enrichment results and the written reports. Module eigengenes and VST expression from these runs are the co-expression (`coe`, `lnccoe`, `mircoe`), hub-gene and expression inputs of the downstream classifiers in [GAT_for_Breast_Cancer](https://github.com/prathams23-boop/Breast-Cancer-Classification).
+Weighted gene co-expression network analysis (WGCNA) of TCGA-BRCA tumour transcriptomes for the multi-omics PAM50 subtype project (Basal, Her2, LumA, LumB). The repository holds one R pipeline per RNA species (mRNA, lncRNA, miRNA), their figures, module and hub-gene tables, GO enrichment results and the written reports. Module eigengenes and VST expression from these runs are the co-expression (`coe`, `lnccoe`, `mircoe`), hub-gene and expression inputs of the downstream classifiers in [Breast-Cancer-Classification](https://github.com/prathams23-boop/Breast-Cancer-Classification).
 
 Work carried out as an intern (since May 2026) at the International Institute of Information Technology (IIIT), Hyderabad, under the supervision of Prof. Nita Parekh.
 
